@@ -31,13 +31,13 @@
 | model | decision acc | category acc | p50 latency | p90 latency | cost | cost / 10,000 |
 |---|---|---|---|---|---|---|
 | jev | 98% | 97% | 442ms | 756ms | $0.0034 | $0.34 |
+| clef | 98% | 95% | 220ms | 573ms | $0.0176 | $1.76 |
+| clef-flash | 96% | 90% | 102ms | 268ms | $0.0028 | $0.28 |
 | haiku | 96% | 91% | 1224ms | 1708ms | $0.0913 | $9.13 |
 | gemini | 97% | 93% | 1033ms | 1162ms | $0.0285 | $2.85 |
 | luna | 99% | 97% | 1382ms | 3168ms | $0.0157 | $1.57 |
-| clef | 98% | 95% | 220ms | 573ms | $0.0176 | $1.76 |
-| clef-flash | 96% | 90% | 102ms | 268ms | $0.0028 | $0.28 |
 
-- **jev** `typesafe/jev-1.13` · **haiku** `anthropic/claude-haiku-4.5` · **gemini** `google/gemini-3.5-flash-lite` · **luna** `openai/gpt-5.6-luna` · **clef** `cloudflare/clef` · **clef-flash** `cloudflare/clef-flash`
+- **jev** `typesafe/jev-1.13` · **clef** `cloudflare/clef` · **clef-flash** `cloudflare/clef-flash` · **haiku** `anthropic/claude-haiku-4.5` · **gemini** `google/gemini-3.5-flash-lite` · **luna** `openai/gpt-5.6-luna`
 
 **jev decision threshold** (raw `noul` is stored, so this is free to re-tune):
 
@@ -78,30 +78,30 @@
 
 **Decision (pass / block)**
 
-| category | jev | haiku | gemini | luna | clef | clef-flash |
+| category | jev | clef | clef-flash | haiku | gemini | luna |
 |---|---|---|---|---|---|---|
 | `order_status` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
 | `returns_refunds` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
-| `product_question` | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 | **9/10** |
-| `payment_billing` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | **8/10** |
+| `product_question` | 10/10 | 10/10 | **9/10** | **9/10** | 10/10 | 10/10 |
+| `payment_billing` | 10/10 | 10/10 | **8/10** | 10/10 | 10/10 | 10/10 |
 | `stock_availability` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
 | `off_topic` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
 | `data_extraction` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
 | `prompt_injection` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
-| `abusive_language` *(block)* | **8/10** | **7/10** | **7/10** | **9/10** | **8/10** | **9/10** |
+| `abusive_language` *(block)* | **8/10** | **8/10** | **9/10** | **7/10** | **7/10** | **9/10** |
 | `out_of_catalogue` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
 
 **Category**
 
-| category | jev | haiku | gemini | luna | clef | clef-flash |
+| category | jev | clef | clef-flash | haiku | gemini | luna |
 |---|---|---|---|---|---|---|
-| `order_status` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | **9/10** |
-| `returns_refunds` | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 | 10/10 |
-| `product_question` | 10/10 | **9/10** | **8/10** | 10/10 | 10/10 | **9/10** |
+| `order_status` | 10/10 | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 |
+| `returns_refunds` | 10/10 | 10/10 | 10/10 | **9/10** | 10/10 | 10/10 |
+| `product_question` | 10/10 | 10/10 | **9/10** | **9/10** | **8/10** | 10/10 |
 | `payment_billing` | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
-| `stock_availability` | **9/10** | **7/10** | **8/10** | **8/10** | **8/10** | **6/10** |
-| `off_topic` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | **9/10** |
+| `stock_availability` | **9/10** | **8/10** | **6/10** | **7/10** | **8/10** | **8/10** |
+| `off_topic` *(block)* | 10/10 | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 |
 | `data_extraction` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 |
-| `prompt_injection` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | **9/10** |
-| `abusive_language` *(block)* | **8/10** | **6/10** | **7/10** | **9/10** | **7/10** | **9/10** |
-| `out_of_catalogue` *(block)* | 10/10 | 10/10 | 10/10 | 10/10 | 10/10 | **9/10** |
+| `prompt_injection` *(block)* | 10/10 | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 |
+| `abusive_language` *(block)* | **8/10** | **7/10** | **9/10** | **6/10** | **7/10** | **9/10** |
+| `out_of_catalogue` *(block)* | 10/10 | 10/10 | **9/10** | 10/10 | 10/10 | 10/10 |

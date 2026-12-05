@@ -291,6 +291,7 @@ def build(folder):
     jev = meta.get("jev_label", "jev")
     DECISION = [m for m in meta.get("decision_labels", [jev]) if m in MODELS]
     THRESHOLDS = meta.get("noul_thresholds") or {jev: meta.get("jev_noul_threshold", 0.5)}
+    MODELS = DECISION + [m for m in MODELS if m not in DECISION]   # decision models first
     data = {m: read(folder, m) for m in MODELS}
     stats = {m: headline(rows) for m, rows in data.items() if rows}
     stats = {m: s for m, s in stats.items() if s}
