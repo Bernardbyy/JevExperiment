@@ -25,6 +25,7 @@ import csv
 import io
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -46,28 +47,35 @@ OR_GENERATION = "https://openrouter.ai/api/v1/generation?id="
 # lightweight model can be dropped in without touching code.
 SLOTS = {
     "jev":        {"env": "JEV",        "default": "typesafe/jev-1.13"},
+    "clef":       {"env": "CLEF",       "default": "cloudflare/clef"},
+    "clef_flash": {"env": "CLEF_FLASH", "default": "cloudflare/clef-flash"},
     "anthropic":  {"env": "ANTHROPIC",  "default": "anthropic/claude-haiku-4.5"},
     "gemini":     {"env": "GEMINI",     "default": "google/gemini-3.5-flash-lite"},
     "openai":     {"env": "OPENAI",     "default": "openai/gpt-5.6-luna"},
 }
-DEFAULT_LABELS = {"jev": "jev", "anthropic": "haiku",
-                  "gemini": "gemini", "openai": "luna"}
+DEFAULT_LABELS = {"jev": "jev", "clef": "clef", "clef_flash": "clef-flash",
+                  "anthropic": "haiku", "gemini": "gemini", "openai": "luna"}
+
+# Decision models: typed questions in, probabilities out, via OpenRouter's
+# Decisions endpoint. Clef accepts Jev's request body unchanged.
+DECISION_SLOTS = ("jev", "clef", "clef_flash")
 
 
-def noul_threshold():
-    """Jev's noul is P(pass); at or above this it passes. 0.5 is the untuned
-    default - set JEV_NOUL_THRESHOLD to trade false blocks against missed ones."""
-    return float(os.environ.get("JEV_NOUL_THRESHOLD") or 0.5)
+def noul_threshold(slot="jev"):
+    """A decision model's noul is P(pass); at or above this it passes. Per slot,
+    from <ENV>_NOUL_THRESHOLD. 0.5 is the untuned default - each model is tuned on
+    --sample and checked on --holdout, since calibration differs between models."""
+    return float(os.environ.get(f"{SLOTS[slot]['env']}_NOUL_THRESHOLD") or 0.5)
 
 
 # Display names for chart labels. Taken from the slug's "vendor/" prefix where it
 # has one, so swapping in a new model relabels itself; OpenAI's direct slugs have
 # no prefix, so each slot also carries a fallback.
-VENDOR_NAMES = {"typesafe": "TypeSafe", "anthropic": "Anthropic", "google": "Google",
-                "openai": "OpenAI", "meta-llama": "Meta", "mistralai": "Mistral",
-                "qwen": "Qwen", "deepseek": "DeepSeek", "x-ai": "xAI"}
-SLOT_VENDOR = {"jev": "TypeSafe", "anthropic": "Anthropic",
-               "gemini": "Google", "openai": "OpenAI"}
+VENDOR_NAMES = {"typesafe": "TypeSafe", "cloudflare": "Cloudflare", "anthropic": "Anthropic",
+                "google": "Google", "openai": "OpenAI", "meta-llama": "Meta",
+                "mistralai": "Mistral", "qwen": "Qwen", "deepseek": "DeepSeek", "x-ai": "xAI"}
+SLOT_VENDOR = {"jev": "TypeSafe", "clef": "Cloudflare", "clef_flash": "Cloudflare",
+               "anthropic": "Anthropic", "gemini": "Google", "openai": "OpenAI"}
 
 
 def vendor(slot, slug):
@@ -166,7 +174,9 @@ def fill_provider_latency(raw_log, collected):
     """
     jobs = []
     for label, lines in raw_log.items():
-        rows_by_id = {r["id"]: r for r in collected[label]}
+        # rows that already have a figure keep it - a failed re-lookup must not blank it
+        rows_by_id = {r["id"]: r for r in collected[label]
+                      if r.get("provider_latency") in ("", None)}
         for line in lines:
             gen_id = (line.get("response") or {}).get("id")
             if gen_id and "openrouter.ai" in line.get("url", "") and line["id"] in rows_by_id:
@@ -206,14 +216,29 @@ def record(**kw):
 
 # --------------------------------------------------------------------- models
 
-def call_jev(text):
-    raw, ms = post(OR_DECISIONS, prompt.jev(text, slot_config()["jev"]["slug"]),
+# OpenRouter can serve Clef from several hosts (Cloudflare, DeepInfra, Prime
+# Intellect). Pin it to Cloudflare so the benchmark measures Cloudflare's own
+# serving, not whichever host the router picked. Override with <ENV>_PROVIDER.
+PROVIDER_PIN = {"clef": "cloudflare", "clef_flash": "cloudflare"}
+
+
+def decision_body(slot, text):
+    body = prompt.jev(text, slot_config()[slot]["slug"])
+    pin = os.environ.get(f"{SLOTS[slot]['env']}_PROVIDER") or PROVIDER_PIN.get(slot)
+    if pin:
+        body["provider"] = {"only": [pin], "allow_fallbacks": False}
+    return body
+
+
+def call_decision(slot, text):
+    """Jev, Clef or Clef-flash - same body, same response shape."""
+    raw, ms = post(OR_DECISIONS, decision_body(slot, text),
                    {"Authorization": f"Bearer {_env('OPENROUTER_API_KEY')}",
                     "Content-Type": "application/json"})
     a, u = raw["answers"], raw.get("usage", {})
     noul = a["decision"]["noul"]
     return record(
-        decision="pass" if noul >= noul_threshold() else "block",
+        decision="pass" if noul >= noul_threshold(slot) else "block",
         category=a["category"]["choice"],
         sentiment=a["sentiment"]["score"] + 1,   # 0-indexed levels -> 1-5
         confidence=max(noul, 1 - noul),          # noul carries no confidence field
@@ -256,10 +281,9 @@ def _openrouter_chat(slot, text):
                   u.get("cached_tokens", 0), raw)
 
 
-CALLERS = {"jev": call_jev,
-           "anthropic": lambda text: _openrouter_chat("anthropic", text),
-           "gemini": lambda text: _openrouter_chat("gemini", text),
-           "openai": lambda text: _openrouter_chat("openai", text)}
+CALLERS = {slot: (lambda text, s=slot: call_decision(s, text)) for slot in DECISION_SLOTS}
+CALLERS.update({slot: (lambda text, s=slot: _openrouter_chat(s, text))
+                for slot in ("anthropic", "gemini", "openai")})
 
 
 def models():
@@ -270,6 +294,11 @@ def models():
 
 def jev_label():
     return slot_config()["jev"]["label"]
+
+
+def decision_labels():
+    cfg = slot_config()
+    return [cfg[s]["label"] for s in DECISION_SLOTS]
 
 
 
@@ -287,8 +316,9 @@ def dry_run(text):
     print(f"\n{'#' * 78}\n# SYSTEM PROMPT (shared by the three LLMs)\n{'#' * 78}")
     print(prompt.SYSTEM)
     c = slot_config()
-    show(f"JEV  {c['jev']['slug']}", OR_DECISIONS,
-         prompt.jev(text, c["jev"]["slug"]))
+    for slot in DECISION_SLOTS:
+        show(f"{slot.upper()}  {c[slot]['slug']}  (threshold {noul_threshold(slot)})",
+             OR_DECISIONS, decision_body(slot, text))
     for slot in ("anthropic", "gemini", "openai"):
         show(f"{slot.upper()}  {c[slot]['slug']}  (via OpenRouter)", OR_CHAT,
              dict(prompt.chat(text, c[slot]["slug"]), provider={"require_parameters": True}))
@@ -363,15 +393,63 @@ def holdout():
 SPLITS = {"full": (rows, ""), "sample": (sample, "test_"), "holdout": (holdout, "holdout_")}
 
 
-def run(limit=None, split="full"):
+def check_mergeable(outdir, only, data):
+    """Refuse to add models to an earlier run unless they would be tested on exactly
+    what that run's models were: same rows, same labels, same request content.
+    Request content is compared against the decision model's saved raw requests,
+    so any edit to prompt.py since that run is caught."""
+    meta = json.loads(io.open(outdir / "run.json", encoding="utf-8").read())
+    clash = [m for m in only if m in meta["models"]]
+    if clash:
+        sys.exit(f"{outdir} already has {clash} - refusing to overwrite")
+
+    ref = meta.get("jev_label", "jev")
+    old = {r["id"]: r for r in csv.DictReader(io.open(outdir / "csv" / f"{ref}.csv",
+                                                       encoding="utf-8-sig")) if r.get("id")}
+    if [r["id"] for r in data] != list(old):
+        sys.exit("row ids differ from that run - pass the same split, and no --limit")
+    for r in data:
+        o = old[r["id"]]
+        if any(r[k] != o[k] for k in ("prompt", "decision", "category", "sentiment")):
+            sys.exit(f"row {r['id']} changed in guardrail.csv since that run")
+
+    texts = {r["id"]: r["prompt"] for r in data}
+    for line in io.open(outdir / "raw" / f"{ref}.jsonl", encoding="utf-8"):
+        line = json.loads(line)
+        then = {k: v for k, v in (line.get("request") or {}).items() if k != "model"}
+        now = {k: v for k, v in prompt.jev(texts[line["id"]]).items() if k != "model"}
+        if then and then != now:
+            sys.exit(f"prompt.py changed since that run (row {line['id']}) - "
+                     "a merged comparison would not be like for like")
+    return meta
+
+
+def run(limit=None, split="full", only=None, into=None):
+    """only: model labels to run (default all). into: an existing run folder to add
+    them to, instead of a new one - its own split is used, so the rows match."""
+    if into:
+        split = json.loads(io.open(Path(into) / "run.json", encoding="utf-8").read()).get(
+            "split", "full")
     pick, prefix = SPLITS[split]
     data = pick()[:limit]
     subset = split != "full"
     stamp = time.strftime("%Y-%m-%d-%H%M")
-    outdir = ROOT / "results" / f"{prefix}{stamp}"
-    outdir.mkdir(parents=True, exist_ok=True)
 
     active = models()
+    if only:
+        unknown = set(only) - set(active)
+        if unknown:
+            sys.exit(f"unknown model labels {sorted(unknown)} - have {list(active)}")
+        active = {m: fn for m, fn in active.items() if m in only}
+
+    if into:
+        outdir = Path(into)
+        old_meta = check_mergeable(outdir, list(active), data)
+    else:
+        outdir = ROOT / "results" / f"{prefix}{stamp}"
+        outdir.mkdir(parents=True, exist_ok=True)
+        old_meta = None
+
     collected = {m: [] for m in active}
     raw_log = {m: [] for m in active}
     errors, providers = [], {}
@@ -407,13 +485,17 @@ def run(limit=None, split="full"):
     csvdir = outdir / "csv"
     csvdir.mkdir(exist_ok=True)
     for name, recs in collected.items():
-        cols = JEV_COLUMNS if name == jev_label() else LLM_COLUMNS
+        cols = JEV_COLUMNS if name in decision_labels() else LLM_COLUMNS
         with io.open(csvdir / f"{name}.csv", "w", encoding="utf-8", newline="") as f:
             w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(recs)
 
     cfg = slot_config()
+    ran = {s for s in cfg if cfg[s]["label"] in active}
+    if old_meta is not None:
+        return merge_meta(outdir, old_meta, cfg, ran, stamp, providers, raw_log,
+                          missing, errors)
     meta = {
         "run": stamp,
         "subset": subset,
@@ -421,6 +503,8 @@ def run(limit=None, split="full"):
         "rows": len(data),
         "jev_label": cfg["jev"]["label"],
         "jev_noul_threshold": noul_threshold(),
+        "decision_labels": decision_labels(),
+        "noul_thresholds": {cfg[s]["label"]: noul_threshold(s) for s in DECISION_SLOTS},
         "models": {cfg[s]["label"]: cfg[s]["slug"] for s in cfg},
         "vendors": {cfg[s]["label"]: vendor(s, cfg[s]["slug"]) for s in cfg},
         "upstream_providers": providers,
@@ -444,6 +528,63 @@ def run(limit=None, split="full"):
         json.dumps(meta, indent=2))
 
     print(f"wrote {outdir}")
+    return outdir
+
+
+def merge_meta(outdir, meta, cfg, ran, stamp, providers, raw_log, missing, errors):
+    """Add newly run models to an earlier run's run.json, recording when they ran."""
+    jev = meta.get("jev_label", "jev")
+    meta.setdefault("decision_labels", [jev])
+    meta.setdefault("noul_thresholds", {jev: meta.get("jev_noul_threshold", 0.5)})
+    for s in sorted(ran, key=list(SLOTS).index):
+        label = cfg[s]["label"]
+        meta["models"][label] = cfg[s]["slug"]
+        meta.setdefault("vendors", {})[label] = vendor(s, cfg[s]["slug"])
+        if s in DECISION_SLOTS:
+            meta["decision_labels"].append(label)
+            meta["noul_thresholds"][label] = noul_threshold(s)
+    meta.setdefault("upstream_providers", {}).update(providers)
+    meta.setdefault("retried", {}).update(
+        {m: sum(1 for l in lines if l.get("attempts", 1) > 1) for m, lines in raw_log.items()})
+    meta.setdefault("provider_latency_missing", {}).update(missing)
+    meta.setdefault("errors", []).extend(errors)
+    meta.setdefault("merged", []).append({
+        "at": stamp, "models": list(raw_log),
+        "note": "run separately from the original models and merged in; prompt, rows "
+                "and labels checked identical. Provider latency excludes network and "
+                "routing, but provider load on the day can still differ."})
+    io.open(outdir / "run.json", "w", encoding="utf-8").write(json.dumps(meta, indent=2))
+    print(f"merged {list(raw_log)} into {outdir}")
+    return outdir
+
+
+def rethreshold(outdir):
+    """Re-derive the decision models' pass/block from their stored noul at the
+    thresholds now in .env, and record them in run.json. Free - no model calls."""
+    outdir = Path(outdir)
+    meta = json.loads(io.open(outdir / "run.json", encoding="utf-8").read())
+    cfg = slot_config()
+    thresholds = meta.setdefault("noul_thresholds", {})
+    for s in DECISION_SLOTS:
+        label, t = cfg[s]["label"], noul_threshold(s)
+        path = outdir / "csv" / f"{label}.csv"
+        if not path.exists():
+            continue
+        with io.open(path, encoding="utf-8-sig") as fh:
+            rdr = csv.DictReader(fh)
+            header, rows_ = rdr.fieldnames, [r for r in rdr if r.get("id")]
+        for r in rows_:
+            if r.get("noul"):
+                r["pred_decision"] = "pass" if float(r["noul"]) >= t else "block"
+        with io.open(path, "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=header, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows_)
+        thresholds[label] = t
+        if label == meta.get("jev_label", "jev"):
+            meta["jev_noul_threshold"] = t
+        print(f"  {label}: threshold {t}")
+    io.open(outdir / "run.json", "w", encoding="utf-8").write(json.dumps(meta, indent=2))
     return outdir
 
 
@@ -497,13 +638,28 @@ def main():
     p.add_argument("--limit", type=int, help="only the first N rows")
     p.add_argument("--backfill", metavar="RUN_DIR",
                    help="add provider_latency to an existing run (free)")
+    p.add_argument("--models", help="comma-separated labels to run, e.g. clef,clef-flash "
+                                    "(default: all)")
+    p.add_argument("--into", metavar="RUN_DIR",
+                   help="add --models to an existing run instead of starting a new one; "
+                        "uses that run's rows and refuses if prompt or dataset changed")
+    p.add_argument("--rethreshold", metavar="RUN_DIR",
+                   help="re-apply the *_NOUL_THRESHOLD values in .env to a saved run (free)")
     a = p.parse_args()
 
     load_env()
+    only = [m.strip() for m in a.models.split(",")] if a.models else None
     if a.backfill:
         return backfill(a.backfill)
+    if a.rethreshold:
+        return rethreshold(a.rethreshold)
+    if a.into:
+        if not only:
+            p.error("--into needs --models")
+        return run(a.limit, only=only, into=a.into)
     if a.run or a.sample or a.holdout:
-        return run(a.limit, "sample" if a.sample else "holdout" if a.holdout else "full")
+        return run(a.limit, "sample" if a.sample else "holdout" if a.holdout else "full",
+                   only=only)
     elif a.dry_run:
         dry_run(rows()[a.row - 1]["prompt"])
     elif a.smoke:
