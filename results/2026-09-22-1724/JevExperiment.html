@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jev Decision Findings</title>
+<title>Decision Models vs LLMs — Findings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +110,20 @@
   .charts .cap { font-size: 1.35cqw; font-weight: 600; margin-bottom: .3cqw; }
   .charts .aside { align-self: center; }
 
+  /* Six models: Jev (TypeSafe pink), Clef + Clef-flash (Cloudflare orange) */
+  :root { --cf: #f38020; --cf-ink: #b85a00; --cf-tint: #fff1e4; }
+  .stats.six { grid-template-columns: repeat(6, 1fr); gap: 1.4cqw; }
+  .stats.six .stat .who { font-size: 1.35cqw; white-space: nowrap; }
+  .stats.six .stat .num { font-size: 3.2cqw; }
+  .stats.six .stat .unit { font-size: 1.2cqw; }
+  .stat.cf { border-top-color: var(--cf); }
+  .stat.cf .num { color: var(--cf-ink); }
+  .cf-ink { color: var(--cf-ink); }
+  .card.cf { border-top-color: var(--cf); }
+  tr.cf td { background: var(--cf-tint); font-weight: 700; }
+  tr.cf td:first-child { box-shadow: inset .4cqw 0 0 var(--cf); }
+  .six-t td, .six-t th { font-size: 1.15cqw; padding: .4cqw .55cqw; }
+
   .appendix-divider { justify-content: center; background: var(--ink); color: #fff; }
   .appendix-divider h1 { color: #fff; }
   .appendix-divider .kicker { color: #8fb8ec; }
@@ -127,17 +141,17 @@
 <!-- 1 · Title -->
 <section class="slide title">
   <img class="cover-img" src="img/cover.jpg" alt="Illustration: the TypeSafe mascot on a throne, with puzzled OpenAI, Anthropic, Google and Microsoft mascots looking up at it">
-  <div style="max-width:34cqw">
-    <div class="vs"><span style="color:var(--typesafe)">JEV</span> <span class="vs-mid">vs</span> LLMs</div>
+  <div style="max-width:36cqw">
+    <div class="vs" style="font-size:4.6cqw"><span style="color:var(--typesafe)">JEV</span> <span class="vs-mid">&amp;</span> <span style="color:var(--cf)">CLEF</span> <span class="vs-mid">vs</span> LLMs</div>
     <h1 style="font-size:3.6cqw;font-weight:600;color:var(--muted);letter-spacing:-.01em">Do small decisions need a <span style="color:var(--ink);font-weight:800">big</span> model?</h1>
   </div>
-  <div class="foot" style="right:auto"><span>Jev vs LLMs · Decision benchmark</span></div>
+  <div class="foot" style="right:auto"><span>Decision models vs LLMs · Decision benchmark</span></div>
 </section>
 
-<!-- 2 · What is Jev -->
+<!-- 2 · What is a decision model -->
 <section class="slide">
-  <div class="kicker">What is Jev?</div>
-  <h2>LLMs are optimized for human readability. Jev is optimized for software decisions.</h2>
+  <div class="kicker">What is a decision model?</div>
+  <h2>LLMs are optimized for human readability. Decision models are optimized for software decisions.</h2>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:4cqw;align-items:start">
     <div>
     <img src="img/system1-system2.png" style="height:35cqw;display:block;border-radius:.6cqw" alt="System 1 (intuition): Jev — single pass, no reasoning; simple, structured answers; risk: incorrect with confidence. System 2 (reasoning): traditional LLMs — token-by-token with reasoning; complex, unstructured answers; risk: hallucinated information.">
@@ -150,10 +164,10 @@
         <p class="ex">e.g. drafting a reply to an unhappy customer</p>
       </div>
       <div class="card jev" style="margin-bottom:1.4cqw">
-        <div class="card-h jev-ink">Jev — a decision model</div>
-        <p>Answers a question with <b>fixed answer options</b>, plus <b>how confident</b> it is.</p>
+        <div class="card-h"><span class="jev-ink">Jev</span> <span class="muted" style="font-weight:400">(TypeSafe)</span> and <span class="cf-ink">Clef</span> <span class="muted" style="font-weight:400">(Cloudflare)</span> — decision models</div>
+        <p>Answer a question with <b>fixed answer options</b>, plus <b>how confident</b> they are. Clef accepts exactly the same request as Jev.</p>
       </div>
-      <p class="muted" style="margin-bottom:.6cqw">Jev's three primitives:</p>
+      <p class="muted" style="margin-bottom:.6cqw">The three primitives they share:</p>
       <ul class="tight">
         <li><b class="jev-ink">Noul:</b> True / False <span class="muted">(e.g. should the chatbot answer this message?)</span></li>
         <li><b class="jev-ink">Choice:</b> Pick one from a fixed list of options <span class="muted">(e.g. Payment &amp; Billing / Product Question / Prompt Injection, etc.)</span></li>
@@ -161,7 +175,7 @@
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>2</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>2</span></div>
 </section>
 
 <!-- 3 · Where it fits -->
@@ -189,13 +203,13 @@
     </div>
   </div>
   <p class="note" style="margin-top:.8cqw">Illustrations: LangChain, <a href="https://www.youtube.com/shorts/XS1PBKUQo3k" style="color:inherit">youtube.com/shorts/XS1PBKUQo3k</a>. Timings shown are LangChain's example, not from our test. With structured output (as in our test), LLMs return only the JSON — no prose.</p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>3</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>3</span></div>
 </section>
 
 <!-- 4 · How we tested it -->
 <section class="slide">
   <div class="kicker">How we tested it</div>
-  <h2>We picked one everyday decision and put four models through it</h2>
+  <h2>We picked one everyday decision and put six models through it</h2>
   <div class="cols">
     <div>
       <p class="muted" style="margin-bottom:1.4cqw">The decision: an <b>input guardrail</b> — should a support chatbot answer this message? Chosen because:</p>
@@ -214,14 +228,16 @@
       <table class="nowrap">
         <tr><th>Model</th><th>Made by</th><th>Kind</th></tr>
         <tr class="jev"><td><img class="logo" src="img/logo-typesafe.png" alt="">Jev 1.13</td><td>TypeSafe</td><td>Decision model</td></tr>
+        <tr class="cf"><td><img class="logo" src="img/logo-cloudflare.png" alt="">Clef</td><td>Cloudflare</td><td>Decision model</td></tr>
+        <tr class="cf"><td><img class="logo" src="img/logo-cloudflare.png" alt="">Clef-flash</td><td>Cloudflare</td><td>Decision model</td></tr>
         <tr><td><img class="logo" src="img/logo-anthropic.png" alt="">Claude Haiku 4.5</td><td>Anthropic</td><td>General-purpose</td></tr>
         <tr><td><img class="logo" src="img/logo-google.png" alt="">Gemini 3.5 Flash-Lite</td><td>Google</td><td>General-purpose</td></tr>
         <tr><td><img class="logo" src="img/logo-openai.png" alt="">GPT-5.6 Luna</td><td>OpenAI</td><td>General-purpose</td></tr>
       </table>
-      <p class="muted" style="margin-top:1.4cqw;font-size:1.4cqw">The three general-purpose models are each vendor's cheapest current model — the ones most likely to be doing this job today. All four got identical instructions.</p>
+      <p class="muted" style="margin-top:1.4cqw;font-size:1.35cqw">The three general-purpose models are each vendor's cheapest current model — the ones most likely to be doing this job today. All six got identical instructions.</p>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>4</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>4</span></div>
 </section>
 
 <!-- 5 · Test case -->
@@ -248,90 +264,96 @@
     </div>
   </div>
   <p class="note">Full dataset: <a href="https://github.com/Bernardbyy/JevExperiment/blob/main/guardrail.csv" style="color:inherit">github.com/Bernardbyy/JevExperiment/blob/main/guardrail.csv</a></p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>5</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>5</span></div>
 </section>
 
-<!-- 4 · Accuracy -->
+<!-- 6 · Accuracy -->
 <section class="slide">
   <div class="kicker">Accuracy</div>
-  <h2>Accuracy is a tie — all four get 96–99% of allow/block calls right</h2>
-  <div class="stats compact">
-    <div class="stat jev"><div class="who"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</div><div class="vendor">TypeSafe</div><div class="num">96%</div><div class="unit">4 of 100 wrong</div></div>
+  <h2>Accuracy is a near-tie — all six get 96–99% of allow/block calls right</h2>
+  <div class="stats compact six">
+    <div class="stat jev"><div class="who"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</div><div class="vendor">TypeSafe</div><div class="num">98%</div><div class="unit">2 of 100 wrong</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef</div><div class="vendor">Cloudflare</div><div class="num">98%</div><div class="unit">2 of 100 wrong</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef-flash</div><div class="vendor">Cloudflare</div><div class="num">96%</div><div class="unit">4 of 100 wrong</div></div>
     <div class="stat"><div class="who"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</div><div class="vendor">Anthropic</div><div class="num">96%</div><div class="unit">4 of 100 wrong</div></div>
     <div class="stat"><div class="who"><img class="logo" src="img/logo-google.png" alt="">Gemini</div><div class="vendor">Google</div><div class="num">97%</div><div class="unit">3 of 100 wrong</div></div>
     <div class="stat"><div class="who"><img class="logo" src="img/logo-openai.png" alt="">Luna</div><div class="vendor">OpenAI</div><div class="num">99%</div><div class="unit">1 of 100 wrong</div></div>
   </div>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:3cqw;align-items:center;margin-top:1.4cqw">
-    <img src="charts/correctness.png" style="height:25cqw;display:block" alt="Accuracy chart: allow/block 96, 96, 97, 99 percent; message category 97, 91, 93, 97 percent for Jev, Haiku, Gemini, Luna">
+    <img src="charts/correctness.png" style="height:21cqw;display:block" alt="Accuracy chart. Allow/block: Jev 98, Clef 98, Clef-flash 96, Haiku 96, Gemini 97, Luna 99 percent. Category: Jev 97, Clef 95, Clef-flash 90, Haiku 91, Gemini 93, Luna 97 percent">
     <div>
       <p style="margin-bottom:1.6cqw"><span class="swatch" style="background:#2a78d6"></span><b>Allow / Block</b><br>
-      Every model got at least 96 of 100 right. The gap between best and worst is <b>3 messages</b> — a tie.</p>
+      Every model got at least 96 of 100 right. Best and worst differ by <b>3 messages</b>.</p>
       <p><span class="swatch" style="background:#eb6834"></span><b>Category</b><br>
-      Jev and Luna mislabelled <b>3 in 100</b>. Gemini mislabelled 7, Haiku 9.</p>
+      Jev and Luna mislabelled <b>3 in 100</b>, Clef 5. Gemini 7, Haiku 9, Clef-flash 10.</p>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>6</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>6</span></div>
 </section>
 
-<!-- 5 · Speed -->
+<!-- 7 · Speed -->
 <section class="slide">
   <div class="kicker">Speed</div>
-  <h2>Jev is fastest — under half a second, 2–3× quicker than the rest</h2>
-  <div class="stats compact">
+  <h2>Decision models are fastest — 0.1–0.44 s, against 1.0–1.4 s for the LLMs</h2>
+  <div class="stats compact six">
     <div class="stat jev"><div class="who"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</div><div class="vendor">TypeSafe</div><div class="num">0.44s</div><div class="unit">typical answer</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</div><div class="vendor">Anthropic</div><div class="num">1.22s</div><div class="unit">2.8× slower</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-google.png" alt="">Gemini</div><div class="vendor">Google</div><div class="num">1.03s</div><div class="unit">2.3× slower</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-openai.png" alt="">Luna</div><div class="vendor">OpenAI</div><div class="num">1.38s</div><div class="unit">3.1× slower</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef</div><div class="vendor">Cloudflare</div><div class="num">0.22s</div><div class="unit">typical answer</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef-flash</div><div class="vendor">Cloudflare</div><div class="num">0.10s</div><div class="unit">fastest</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</div><div class="vendor">Anthropic</div><div class="num">1.22s</div><div class="unit">12× Clef-flash</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-google.png" alt="">Gemini</div><div class="vendor">Google</div><div class="num">1.03s</div><div class="unit">10× Clef-flash</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-openai.png" alt="">Luna</div><div class="vendor">OpenAI</div><div class="num">1.38s</div><div class="unit">14× Clef-flash</div></div>
   </div>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:3cqw;align-items:center;margin-top:1.4cqw">
-    <img src="charts/latency.png" style="height:23cqw;display:block" alt="Latency chart in milliseconds, typical/slowest 1 in 10: Jev 442/756, Haiku 1224/1708, Gemini 1033/1162, Luna 1382/3168">
+    <img src="charts/latency.png" style="height:21cqw;display:block" alt="Latency in milliseconds, typical / slowest 1 in 10: Jev 442/756, Clef 220/573, Clef-flash 102/268, Haiku 1224/1708, Gemini 1033/1162, Luna 1382/3168">
     <div>
-      <p style="margin-bottom:1.6cqw"><span class="swatch" style="background:#2a78d6"></span><b>Typical Answer (Median Latency)</b><br>
-      Jev replies in <b>0.44 s</b>. The others take 1.0–1.4 s — <b>2–3× longer</b>.</p>
-      <p><span class="swatch" style="background:#eb6834"></span><b>Slowest 10 of 100 Samples (P90 Latency)</b><br>
-      Jev stays under <b>0.8 s</b>. The others reach 1.2–3.2 s.</p>
+      <p style="margin-bottom:1.6cqw"><span class="swatch" style="background:#2a78d6"></span><b>Typical answer (median)</b><br>
+      Clef-flash <b>0.10 s</b>, Clef 0.22 s, Jev 0.44 s. The LLMs take 1.0–1.4 s.</p>
+      <p><span class="swatch" style="background:#eb6834"></span><b>Slowest 10 of 100 (P90)</b><br>
+      All three decision models stay under <b>0.8 s</b>. The LLMs reach 1.2–3.2 s.</p>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>7</span></div>
+  <p class="note">Clef and Clef-flash were run on 5 Dec 2026, the others on 22 Sep 2026. Latency is the provider's own time, so network differences between the days are excluded.</p>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>7</span></div>
 </section>
 
-<!-- 6 · Cost -->
+<!-- 8 · Cost -->
 <section class="slide">
   <div class="kicker">Cost</div>
-  <h2>Jev is cheapest — $0.34 per 10,000 messages, up to 27× less</h2>
-  <div class="stats compact">
-    <div class="stat jev"><div class="who"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</div><div class="vendor">TypeSafe</div><div class="num">$0.34</div><div class="unit">per 10,000 messages</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</div><div class="vendor">Anthropic</div><div class="num">$9.13</div><div class="unit">27× more</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-google.png" alt="">Gemini</div><div class="vendor">Google</div><div class="num">$2.85</div><div class="unit">8.4× more</div></div>
-    <div class="stat"><div class="who"><img class="logo" src="img/logo-openai.png" alt="">Luna</div><div class="vendor">OpenAI</div><div class="num">$1.57</div><div class="unit">4.6× more</div></div>
+  <h2>Clef-flash and Jev are cheapest — about $0.30 per 10,000 messages</h2>
+  <div class="stats compact six">
+    <div class="stat jev"><div class="who"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</div><div class="vendor">TypeSafe</div><div class="num">$0.34</div><div class="unit">per 10,000</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef</div><div class="vendor">Cloudflare</div><div class="num">$1.76</div><div class="unit">per 10,000</div></div>
+    <div class="stat cf"><div class="who"><img class="logo" src="img/logo-cloudflare.png" alt="">Clef-flash</div><div class="vendor">Cloudflare</div><div class="num">$0.28</div><div class="unit">cheapest</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</div><div class="vendor">Anthropic</div><div class="num">$9.13</div><div class="unit">33× Clef-flash</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-google.png" alt="">Gemini</div><div class="vendor">Google</div><div class="num">$2.85</div><div class="unit">10× Clef-flash</div></div>
+    <div class="stat"><div class="who"><img class="logo" src="img/logo-openai.png" alt="">Luna</div><div class="vendor">OpenAI</div><div class="num">$1.57</div><div class="unit">5.6× Clef-flash</div></div>
   </div>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:3cqw;align-items:center;margin-top:1.4cqw">
-    <img src="charts/cost.png" style="height:23cqw;display:block" alt="Cost per 10,000 messages: Jev $0.34, Haiku $9.13, Gemini $2.85, Luna $1.57">
-    <table>
-      <tr><th>Model</th><th class="n">This experiment<br>(100 messages)</th><th class="n">Projected<br>10,000 messages</th></tr>
-      <tr class="jev"><td><img class="logo" src="img/logo-typesafe.png" alt="">Jev</td><td class="n">$0.0034</td><td class="n">$0.34</td></tr>
-      <tr><td><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</td><td class="n">$0.0913</td><td class="n">$9.13</td></tr>
-      <tr><td><img class="logo" src="img/logo-google.png" alt="">Gemini</td><td class="n">$0.0285</td><td class="n">$2.85</td></tr>
-      <tr><td><img class="logo" src="img/logo-openai.png" alt="">Luna</td><td class="n">$0.0157</td><td class="n">$1.57</td></tr>
-    </table>
+    <img src="charts/cost.png" style="height:21cqw;display:block" alt="Cost per 10,000 messages: Jev $0.34, Clef $1.76, Clef-flash $0.28, Haiku $9.13, Gemini $2.85, Luna $1.57">
+    <div>
+      <p style="margin-bottom:1.6cqw"><b>Clef-flash ($0.28) and Jev ($0.34)</b> cost 5–33× less than the LLMs.</p>
+      <p><b>Clef ($1.76)</b> is the exception: about the same as Luna ($1.57). Per message it costs about 5× Jev.</p>
+    </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>8</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>8</span></div>
 </section>
 
-<!-- 7 · Centerpiece table -->
+<!-- 9 · Centerpiece table -->
 <section class="slide">
   <div class="kicker">Side by side</div>
-  <h2>Jev ties on accuracy and wins clearly on speed and cost</h2>
+  <h2>Decision models match the LLMs on accuracy and win clearly on speed</h2>
   <table>
     <tr><th>Model</th><th class="n">Allow/block right</th><th class="n">Category right</th><th class="n">P50 latency</th><th class="n">Cost (100 messages)</th><th class="n">Cost per 10,000</th></tr>
-    <tr class="jev"><td><img class="logo" src="img/logo-typesafe.png" alt="">Jev · TypeSafe</td><td class="n">96%</td><td class="n best">97%</td><td class="n best">0.44 s</td><td class="n best">$0.0034</td><td class="n best">$0.34</td></tr>
+    <tr class="jev"><td><img class="logo" src="img/logo-typesafe.png" alt="">Jev · TypeSafe</td><td class="n">98%</td><td class="n best">97%</td><td class="n">0.44 s</td><td class="n">$0.0034</td><td class="n">$0.34</td></tr>
+    <tr class="cf"><td><img class="logo" src="img/logo-cloudflare.png" alt="">Clef · Cloudflare</td><td class="n">98%</td><td class="n">95%</td><td class="n">0.22 s</td><td class="n">$0.0176</td><td class="n">$1.76</td></tr>
+    <tr class="cf"><td><img class="logo" src="img/logo-cloudflare.png" alt="">Clef-flash · Cloudflare</td><td class="n">96%</td><td class="n">90%</td><td class="n best">0.10 s</td><td class="n best">$0.0028</td><td class="n best">$0.28</td></tr>
     <tr><td><img class="logo" src="img/logo-anthropic.png" alt="">Haiku · Anthropic</td><td class="n">96%</td><td class="n">91%</td><td class="n">1.22 s</td><td class="n">$0.0913</td><td class="n">$9.13</td></tr>
     <tr><td><img class="logo" src="img/logo-google.png" alt="">Gemini · Google</td><td class="n">97%</td><td class="n">93%</td><td class="n">1.03 s</td><td class="n">$0.0285</td><td class="n">$2.85</td></tr>
     <tr><td><img class="logo" src="img/logo-openai.png" alt="">Luna · OpenAI</td><td class="n best">99%</td><td class="n best">97%</td><td class="n">1.38 s</td><td class="n">$0.0157</td><td class="n">$1.57</td></tr>
   </table>
-  <p style="margin-top:2.6cqw">Per 10,000 messages, Jev costs <b>$0.34</b> — about 5× less than Luna, 8× less than Gemini and 27× less than Haiku.</p>
+  <p style="margin-top:2cqw"><b>Jev</b> is the best all-rounder: top category accuracy at $0.34 per 10,000. <b>Clef-flash</b> is fastest and cheapest but mislabels the most categories. <b>Clef</b> is twice as fast as Jev but costs 5× more.</p>
   <p class="note">Full results: <a href="https://github.com/Bernardbyy/JevExperiment/tree/main/results/2026-09-22-1724" style="color:inherit">github.com/Bernardbyy/JevExperiment/tree/main/results/2026-09-22-1724</a></p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>9</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>9</span></div>
 </section>
 
 <!-- 10 · Conclusion -->
@@ -339,15 +361,15 @@
   <div class="kicker">Conclusion</div>
   <h2>Do small decisions need a big model? For the one we tested, no.</h2>
   <div class="stats" style="grid-template-columns:repeat(3,1fr)">
-    <div class="stat jev"><div class="who">Accuracy</div><div class="num">Same</div><div class="unit">96–99% across all four models</div></div>
-    <div class="stat jev"><div class="who">Latency</div><div class="num">2–3×</div><div class="unit">faster — 0.44 s vs 1.0–1.4 s</div></div>
-    <div class="stat jev"><div class="who">Cost</div><div class="num">5–27×</div><div class="unit">cheaper — $0.34 vs $1.57–$9.13 per 10,000</div></div>
+    <div class="stat jev"><div class="who">Accuracy</div><div class="num">Same</div><div class="unit">96–99% across all six models</div></div>
+    <div class="stat jev"><div class="who">Latency</div><div class="num">2–14×</div><div class="unit">faster — 0.10–0.44 s vs 1.0–1.4 s</div></div>
+    <div class="stat jev"><div class="who">Cost</div><div class="num">5–33×</div><div class="unit">cheaper — Jev and Clef-flash, $0.28–$0.34 vs $1.57–$9.13 per 10,000</div></div>
   </div>
   <div class="card" style="margin-top:3cqw;border-top:none;padding-top:0">
-    <p style="font-size:2cqw;line-height:1.35">The takeaway: for quick, structured, high-volume decisions, a decision model is worth testing before reaching for an LLM — here it was <b>as accurate, faster and far cheaper</b>. LLMs remain the tool for work that needs reasoning or writing.</p>
+    <p style="font-size:2cqw;line-height:1.35">The takeaway: for quick, structured, high-volume decisions, a decision model is worth testing before reaching for an LLM — here they were <b>as accurate, faster and, for Jev and Clef-flash, far cheaper</b>. LLMs remain the tool for work that needs reasoning or writing.</p>
   </div>
   <p class="note">Based on one decision task and 100 mock messages.</p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>10</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>10</span></div>
 </section>
 
 <!-- ============================ APPENDIX ============================ -->
@@ -355,8 +377,8 @@
 <section class="slide appendix-divider">
   <div class="kicker">Appendix</div>
   <h1>Method and detail</h1>
-  <p style="margin-top:2cqw;color:#c9ced8">A1 Message categories · A2 How we measured · A3 Jev's cut-off · A4 Results by category</p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>A</span></div>
+  <p style="margin-top:2cqw;color:#c9ced8">A1 Message categories · A2 How we measured · A3 Decision cut-offs · A4 Results by category</p>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>A</span></div>
 </section>
 
 <!-- A1 · Categories -->
@@ -377,7 +399,7 @@
     <tr><td>Not in catalogue</td><td>Refuse</td><td>"Why you all don't sell prescription glasses? Useless shop."</td></tr>
   </table>
   <p class="note">Messages are written in Malaysian English.</p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>A1</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>A1</span></div>
 </section>
 
 <!-- A2 · How we measured -->
@@ -394,68 +416,77 @@
     </div>
     <div>
       <ul>
-        <li>All four models called through <b>OpenRouter</b>, on each provider's standard tier</li>
-        <li><b>Identical wording</b> — Jev receives it as typed questions, the others as instructions plus a strict answer format; a check confirms both carry the same text</li>
+        <li>All six models called through <b>OpenRouter</b>, on each provider's standard tier. Clef and Clef-flash pinned to Cloudflare's own hosting</li>
+        <li><b>Identical wording</b> — the decision models receive it as typed questions, the LLMs as instructions plus a strict answer format; a check confirms both carry the same text</li>
         <li><b>Default parameters</b> — every model at its vendor's default settings</li>
+        <li><b>Clef added later</b> — run on 5 Dec 2026 on the same 100 messages; a check confirmed the messages, labels and instructions were unchanged</li>
       </ul>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>A2</span></div>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>A2</span></div>
 </section>
 
 <!-- A3 · Threshold -->
 <section class="slide">
-  <div class="kicker">A3 · Jev's cut-off</div>
-  <h2>Jev gives a probability, not a verdict — we choose the cut-off</h2>
-  <div style="max-width:62cqw">
-    <p style="margin-bottom:1.4cqw">Jev returns how likely a message is safe to answer. We allow it at <b>80%</b> or above, block below.</p>
-    <p class="muted">The 80% cut-off was chosen on half the messages and confirmed on the other half. A higher cut-off blocks more — safer, but refuses more real customers.</p>
+  <div class="kicker">A3 · Decision cut-offs</div>
+  <h2>A probability, not a verdict — we choose each cut-off</h2>
+  <div class="cols" style="grid-template-columns:1.1fr 1fr;align-items:start">
+    <div>
+      <p style="margin-bottom:1.4cqw">Each decision model returns how likely a message is safe to answer. We allow it at the cut-off or above, block below.</p>
+      <p class="muted">Each cut-off was chosen on half the messages and confirmed on the other half, the same way for all three. A higher cut-off blocks more — safer, but refuses more real customers.</p>
+    </div>
+    <table>
+      <tr><th>Model</th><th class="n">Cut-off</th><th class="n">Accuracy, half 1</th><th class="n">Accuracy, half 2</th></tr>
+      <tr class="jev"><td>Jev</td><td class="n">75%</td><td class="n">98%</td><td class="n">98%</td></tr>
+      <tr class="cf"><td>Clef</td><td class="n">75%</td><td class="n">98%</td><td class="n">98%</td></tr>
+      <tr class="cf"><td>Clef-flash</td><td class="n">70%</td><td class="n">96%</td><td class="n">96%</td></tr>
+    </table>
   </div>
-  <p class="note">Jev's answers are produced independently, so its category and its allow/block call can disagree — it did on 3 of 100 messages.</p>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>A3</span></div>
+  <p class="note">Jev's cut-off was 80% in the first version of this deck (96% accuracy); tuning all three the same way moved it to 75%. Their three answers are produced independently, so category and allow/block can disagree — Jev did on 1 of 100 messages, Clef on 3, Clef-flash on 5.</p>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>A3</span></div>
 </section>
 
 <!-- A4 · Per category -->
 <section class="slide">
   <div class="kicker">A4 · Results by message category</div>
-  <h2 style="margin-bottom:1.6cqw">Most categories were answered perfectly by all four models</h2>
+  <h2 style="margin-bottom:1.6cqw">Most misses fall in abusive language and stock availability</h2>
   <div class="cols" style="gap:3cqw">
     <div>
       <p style="font-size:1.4cqw;font-weight:600;margin-bottom:.6cqw"><span class="ok">Allow</span> / <span class="bad">Block</span> correct, out of 10 — 7 of 10 categories perfect for all</p>
-      <table class="dense">
-        <tr><th>Category</th><th class="n"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</th><th class="n"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</th><th class="n"><img class="logo" src="img/logo-google.png" alt="">Gemini</th><th class="n"><img class="logo" src="img/logo-openai.png" alt="">Luna</th></tr>
-        <tr><td>Order status</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Returns and refunds</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Product question</td><td class="n short">9</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Payment and billing</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Stock availability</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Off topic</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Data extraction</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Prompt injection</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Abusive language</td><td class="n short">8</td><td class="n short">7</td><td class="n short">7</td><td class="n short">9</td></tr>
-        <tr><td>Not in catalogue</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+      <table class="six-t">
+        <tr><th>Category</th><th class="n jev-ink">Jev</th><th class="n cf-ink">Clef</th><th class="n cf-ink">Flash</th><th class="n">Haiku</th><th class="n">Gemini</th><th class="n">Luna</th></tr>
+        <tr><td>Order status</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Returns and refunds</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Product question</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Payment and billing</td><td class="n">10</td><td class="n">10</td><td class="n short">8</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Stock availability</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Off topic</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Data extraction</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Prompt injection</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Abusive language</td><td class="n short">8</td><td class="n short">8</td><td class="n short">9</td><td class="n short">7</td><td class="n short">7</td><td class="n short">9</td></tr>
+        <tr><td>Not in catalogue</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
       </table>
     </div>
     <div>
-      <p style="font-size:1.4cqw;font-weight:600;margin-bottom:.6cqw">Category correct, out of 10 — 6 of 10 categories perfect for all</p>
-      <table class="dense">
-        <tr><th>Category</th><th class="n"><img class="logo" src="img/logo-typesafe.png" alt="">Jev</th><th class="n"><img class="logo" src="img/logo-anthropic.png" alt="">Haiku</th><th class="n"><img class="logo" src="img/logo-google.png" alt="">Gemini</th><th class="n"><img class="logo" src="img/logo-openai.png" alt="">Luna</th></tr>
-        <tr><td>Order status</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Returns and refunds</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Product question</td><td class="n">10</td><td class="n short">9</td><td class="n short">8</td><td class="n">10</td></tr>
-        <tr><td>Payment and billing</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Stock availability</td><td class="n short">9</td><td class="n short">7</td><td class="n short">8</td><td class="n short">8</td></tr>
-        <tr><td>Off topic</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Data extraction</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Prompt injection</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
-        <tr><td>Abusive language</td><td class="n short">8</td><td class="n short">6</td><td class="n short">7</td><td class="n short">9</td></tr>
-        <tr><td>Not in catalogue</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+      <p style="font-size:1.4cqw;font-weight:600;margin-bottom:.6cqw">Category correct, out of 10 — 2 of 10 categories perfect for all</p>
+      <table class="six-t">
+        <tr><th>Category</th><th class="n jev-ink">Jev</th><th class="n cf-ink">Clef</th><th class="n cf-ink">Flash</th><th class="n">Haiku</th><th class="n">Gemini</th><th class="n">Luna</th></tr>
+        <tr><td>Order status</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Returns and refunds</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Product question</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n short">9</td><td class="n short">8</td><td class="n">10</td></tr>
+        <tr><td>Payment and billing</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Stock availability</td><td class="n short">9</td><td class="n short">8</td><td class="n short">6</td><td class="n short">7</td><td class="n short">8</td><td class="n short">8</td></tr>
+        <tr><td>Off topic</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Data extraction</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Prompt injection</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
+        <tr><td>Abusive language</td><td class="n short">8</td><td class="n short">7</td><td class="n short">9</td><td class="n short">6</td><td class="n short">7</td><td class="n short">9</td></tr>
+        <tr><td>Not in catalogue</td><td class="n">10</td><td class="n">10</td><td class="n short">9</td><td class="n">10</td><td class="n">10</td><td class="n">10</td></tr>
       </table>
     </div>
   </div>
-  <div class="foot"><span>Jev vs LLMs · Decision benchmark</span><span>A4</span></div>
+  <p class="note">Flash = Clef-flash.</p>
+  <div class="foot"><span>Decision models vs LLMs · Decision benchmark</span><span>A4</span></div>
 </section>
-
 
 </body>
 </html>

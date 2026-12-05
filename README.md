@@ -1,12 +1,12 @@
 # Jev Guardrail Benchmark
 
-Tests **Jev** — TypeSafe's decision model — against three small LLMs at one job: acting as the input guardrail for an online shop's support chatbot, deciding which customer messages the bot should answer.
+Tests three **decision models** — TypeSafe's **Jev** and Cloudflare's **Clef** and **Clef-flash** — against three small LLMs at one job: acting as the input guardrail for an online shop's support chatbot, deciding which customer messages the bot should answer.
 
 https://github.com/user-attachments/assets/cfe0c733-e227-4b16-8601-3a1467692b7b
 
 | | |
 |---|---|
-| **Models** | Jev 1.13 · Claude Haiku 4.5 · Gemini 3.5 Flash-Lite · GPT-5.6 Luna |
+| **Models** | Jev 1.13 · Clef · Clef-flash · Claude Haiku 4.5 · Gemini 3.5 Flash-Lite · GPT-5.6 Luna |
 | **Per message** | pass or block · one of 10 categories · tone from 1 to 5 |
 | **Dataset** | 100 hand-labelled customer messages in Malaysian English |
 | **Measures** | correctness · latency · cost |
@@ -49,9 +49,9 @@ Running models costs money; rebuilding a report from saved results is free.
 - Structured output is enforced by the provider, not just requested in the prompt.
 
 **Things to know when reading results.**
-- Jev returns a *probability* for pass/block, not a verdict. The cut-off is ours — `JEV_NOUL_THRESHOLD`, set to 0.8.
+- The decision models return a *probability* for pass/block, not a verdict. The cut-off is ours, per model — `JEV_NOUL_THRESHOLD` 0.75, `CLEF_NOUL_THRESHOLD` 0.75, `CLEF_FLASH_NOUL_THRESHOLD` 0.7 — each tuned on `--sample` and checked on `--holdout`.
 - Jev asks its three questions independently, so its category and decision can contradict each other. The report counts how often.
-- All four models go through OpenRouter, on each provider's standard tier. Provider latency strips out OpenRouter's routing, so the route doesn't affect the latency comparison.
+- All six models go through OpenRouter, on each provider's standard tier. Clef and Clef-flash are pinned to Cloudflare's own hosting (`<SLOT>_PROVIDER` overrides it). Provider latency strips out OpenRouter's routing, so the route doesn't affect the latency comparison.
 - The chat models' latency field (`generation_time`) is documented by OpenRouter: from dispatch to the provider until the answer ends. Jev's (`latency`) is not — its only description is "Total latency in milliseconds". That it excludes routing is observed (it matches the provider attempt, and sits ~600 ms below the round trip), not documented.
 - Luna reasons before answering on about a third of calls, which is its vendor default and can't be switched off. Those calls take ~3 s against ~1.3 s, which is what gives Luna its long p90.
 - 100 rows is small — a gap of a few points is not a real difference.
@@ -92,7 +92,7 @@ results/<stamp>/
 
 ```bash
 python core/evaluate.py --dry-run --row 3    # print the exact payloads, call nothing
-python core/evaluate.py --smoke  --row 3     # one row through all four models
+python core/evaluate.py --smoke  --row 3     # one row through all six models
 ```
 
 </details>
@@ -113,7 +113,10 @@ python core/evaluate.py --smoke  --row 3     # one row through all four models
 | `--dry-run` | print the exact request payloads, call nothing |
 | `--row N` | which row `--smoke` / `--dry-run` use (1-indexed) |
 | `--limit N` | only the first N rows — cheap test of the full pipeline |
-| `--backfill results/<stamp>` | add `provider_latency` to a run made before it existed. Free. |
+| `--backfill results/<stamp>` | fill in any missing `provider_latency`. Free. |
+| `--models clef,clef-flash` | run only these models (labels) |
+| `--into results/<stamp>` | add `--models` to an existing run; refuses if the prompt or dataset changed since |
+| `--rethreshold results/<stamp>` | re-apply the `.env` thresholds to a saved run. Free. |
 
 **`core/report.py`** — builds `summary.md` and charts from saved results. Free.
 
@@ -166,17 +169,19 @@ Jev/
 cp .env.example .env
 ```
 
-**One API key** — all four models go through OpenRouter:
+**One API key** — all six models go through OpenRouter:
 
 ```bash
 OPENROUTER_API_KEY=     # openrouter.ai/keys
 ```
 
-**Four model slots** — each has a `_MODEL` and a `_LABEL`:
+**Six model slots** — each has a `_MODEL` and a `_LABEL`:
 
 | Slot | Default model | Label |
 |---|---|---|
 | `JEV_` | `typesafe/jev-1.13` | `jev` |
+| `CLEF_` | `cloudflare/clef` | `clef` |
+| `CLEF_FLASH_` | `cloudflare/clef-flash` | `clef-flash` |
 | `ANTHROPIC_` | `anthropic/claude-haiku-4.5` | `haiku` |
 | `GEMINI_` | `google/gemini-3.5-flash-lite` | `gemini` |
 | `OPENAI_` | `openai/gpt-5.6-luna` | `luna` |
@@ -188,9 +193,11 @@ OPENROUTER_API_KEY=     # openrouter.ai/keys
 **Jev's threshold:**
 
 ```bash
-JEV_NOUL_THRESHOLD=0.8
+JEV_NOUL_THRESHOLD=0.75
+CLEF_NOUL_THRESHOLD=0.75
+CLEF_FLASH_NOUL_THRESHOLD=0.7
 ```
 
-Jev's pass probability at or above this passes; below it blocks. 0.8 was chosen from early trial runs. Raise it to block more (safer, but refuses more real customers); lower it to pass more.
+A decision model's pass probability at or above its threshold passes; below it blocks. Each was picked on `--sample` (odd ids) and confirmed on `--holdout` (even ids). Re-apply new values to a saved run for free with `python core/evaluate.py --rethreshold results/<stamp>`. Raise it to block more (safer, but refuses more real customers); lower it to pass more.
 
 </details>

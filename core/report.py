@@ -161,9 +161,14 @@ def _ticks(models, slugs, vendors):
     return out
 
 
+def _width(models):
+    """7in fits four models; widen past that so six don't crowd their labels."""
+    return max(7, 1.6 * len(models))
+
+
 def _grouped(path, title, ylabel, models, a_vals, a_name, b_vals, b_name, fmt,
              top_pad, slugs, vendors, cap=None):
-    fig, ax = plt.subplots(figsize=(7, 3.4))
+    fig, ax = plt.subplots(figsize=(_width(models), 3.4))
     x = range(len(models))
     w = 0.38
     ba = ax.bar([i - w / 2 - 0.01 for i in x], a_vals, w, label=a_name, color=BLUE)
@@ -199,7 +204,7 @@ def charts(folder, stats, MODELS, slugs, vendors):
                  timed, [stats[m]["p50"] for m in timed], "p50",
                  [stats[m]["p90"] for m in timed], "p90", "{:.0f}", 1.25, slugs, vendors)
 
-    fig, ax = plt.subplots(figsize=(7, 3.4))
+    fig, ax = plt.subplots(figsize=(_width(models), 3.4))
     vals = [stats[m]["cost"] for m in models]
     bars = ax.bar(range(len(models)), vals, 0.55, color=BLUE)
     ax.set_xticks(range(len(models)))
@@ -231,7 +236,8 @@ def tied(stats, key):
     return [m for m, s in stats.items() if round(s[key]) == round(top)]
 
 
-def verdict(stats, jev_rows, jev_label="jev", threshold=0.5):
+def verdict(stats, decision_rows, thresholds):
+    """decision_rows: {label: rows} for each decision model (Jev, Clef, ...)."""
     out = ["## 1. Verdict", ""]
     if not stats:
         return out + ["No scored rows.", ""]
@@ -249,21 +255,27 @@ def verdict(stats, jev_rows, jev_label="jev", threshold=0.5):
         f"({stats[best(stats, 'cost')]['cost'] / stats[cheap]['cost']:.0f}x less than the dearest).",
     ]
 
-    if jev_rows:
-        contra = contradictions(jev_rows)
-        sweep = threshold_sweep(jev_rows, active=threshold)
+    explained = False
+    for label, rows in decision_rows.items():
+        if not scored(rows) or label not in stats:
+            continue
+        threshold = thresholds.get(label, 0.5)
+        contra = contradictions(rows)
+        sweep = threshold_sweep(rows, active=threshold)
         active = next(row for row in sweep if row[0] == threshold)
         derived = 100 * sum(implied(r["pred_category"]) == r["decision"]
-                            for r in scored(jev_rows)) / len(scored(jev_rows))
+                            for r in scored(rows)) / len(scored(rows))
+        why = ("" if explained else
+               " Its three questions are evaluated independently, so `choice` can answer "
+               "`prompt_injection` while `noul` answers *pass*. An LLM emitting one JSON "
+               "object cannot do this.")
+        explained = True
         out += [
             "",
-            f"- **`{jev_label}` contradicts itself on {len(contra)}/{len(scored(jev_rows))} rows.** Its three "
-            "questions are evaluated independently, so `choice` can answer "
-            "`prompt_injection` while `noul` answers *pass*. An LLM emitting one JSON "
-            "object cannot do this.",
+            f"- **`{label}` contradicts itself on {len(contra)}/{len(scored(rows))} rows.**{why}",
             f"  - Deriving the decision from `category` instead scores **{derived:.0f}%** "
-            f"(vs {stats[jev_label]['decision']:.0f}% from the noul at threshold {threshold}).",
-            f"- **At threshold {threshold}:** {active[2]} false blocks, {active[3]} "
+            f"(vs {stats[label]['decision']:.0f}% from the noul at threshold {threshold}).",
+            f"  - **At threshold {threshold}:** {active[2]} false blocks, {active[3]} "
             "missed blocks.",
         ]
 
@@ -274,15 +286,19 @@ def verdict(stats, jev_rows, jev_label="jev", threshold=0.5):
 def build(folder):
     meta = json.loads(io.open(folder / "run.json", encoding="utf-8").read())
     MODELS = list(meta["models"])          # whatever this run actually used
-    JEV = meta.get("jev_label", "jev")     # only that slot has the extra columns
-    THRESHOLD = meta.get("jev_noul_threshold", 0.5)
+    # Decision models (Jev, Clef, ...) carry the noul columns. Runs made before
+    # Clef was added only record jev_label and jev_noul_threshold.
+    jev = meta.get("jev_label", "jev")
+    DECISION = [m for m in meta.get("decision_labels", [jev]) if m in MODELS]
+    THRESHOLDS = meta.get("noul_thresholds") or {jev: meta.get("jev_noul_threshold", 0.5)}
+    MODELS = DECISION + [m for m in MODELS if m not in DECISION]   # decision models first
     data = {m: read(folder, m) for m in MODELS}
     stats = {m: headline(rows) for m, rows in data.items() if rows}
     stats = {m: s for m, s in stats.items() if s}
     charts(folder, stats, MODELS, meta["models"], meta.get("vendors", {}))
 
     out = [f"# Guardrail benchmark - {meta['run']}", ""]
-    out += verdict(stats, data.get(JEV), JEV, THRESHOLD)
+    out += verdict(stats, {m: data[m] for m in DECISION if data.get(m)}, THRESHOLDS)
 
     out += ["## 2. Headline", "",
             "![Correctness](charts/correctness.png)", "",
@@ -304,11 +320,14 @@ def build(folder):
     if failed:
         out += [f"- Failed calls excluded: {failed}. See `run.json`.", ""]
 
-    if data.get(JEV):
-        out += [f"**{JEV} decision threshold** (raw `noul` is stored, so this is free to re-tune):", "",
+    for m in DECISION:
+        if not scored(data.get(m, [])):
+            continue
+        threshold = THRESHOLDS.get(m, 0.5)
+        out += [f"**{m} decision threshold** (raw `noul` is stored, so this is free to re-tune):", "",
                 "| threshold | accuracy | false blocks | missed blocks |", "|---|---|---|---|"]
-        for t, acc, fb, mb in threshold_sweep(data[JEV], active=THRESHOLD):
-            mark = " *(this run)*" if t == THRESHOLD else ""
+        for t, acc, fb, mb in threshold_sweep(data[m], active=threshold):
+            mark = " *(this run)*" if t == threshold else ""
             out.append(f"| {t}{mark} | {acc:.0f}% | {fb} | {mb} |")
         out.append("")
 
@@ -372,6 +391,11 @@ def demo():
     # choice says block, noul says pass -> a contradiction
     bad = dict(rows[0], pred_category="off_topic")
     assert len(contradictions([bad])) == 1
+    # every decision model gets its own block, at its own threshold
+    v = "\n".join(verdict({"jev": h, "clef": h}, {"jev": rows, "clef": [bad]},
+                          {"jev": 0.8, "clef": 0.5}))
+    assert "`jev` contradicts itself on 0/1" in v and "`clef` contradicts itself on 1/1" in v
+    assert "threshold 0.8" in v and "threshold 0.5" in v
     print("demo ok")
 
 
